@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Juego de Huerta Hidropónica Pro</title>
+    <style>
+        :root {
+            --primary: #2e7d32;
+            --primary-light: #4caf50;
+            --background: #f1f8e9;
+            --text: #263238;
+            --white: #ffffff;
+            --correct: #2e7d32;
+            --incorrect: #c62828;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--background);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+
+        .quiz-container {
+            background-color: var(--white);
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            max-width: 600px;
+            width: 100%;
+            padding: 30px;
+            box-sizing: border-box;
+            position: relative;
+        }
+
+        .screen {
+            display: none;
+        }
+
+        .active {
+            display: block;
+        }
+
+        h1, h2 {
+            color: var(--primary);
+            text-align: center;
+            margin-top: 0;
+        }
+
+        p.intro-text {
+            text-align: center;
+            font-size: 16px;
+            line-height: 1.5;
+            margin-bottom: 25px;
+        }
+
+        .quiz-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .progress {
+            font-size: 14px;
+            color: #666;
+        }
+
+        #timer {
+            font-size: 16px;
+            font-weight: bold;
+            color: var(--incorrect);
+            background-color: #ffebee;
+            padding: 4px 10px;
+            border-radius: 20px;
+            display: none;
+        }
+
+        .image-container {
+            width: 100%;
+            height: 250px;
+            border-radius: 8px;
+            overflow: hidden;
+            margin-bottom: 20px;
+            background-color: #e0e0e0;
+        }
+
+        .image-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .question {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .option-btn {
+            background-color: #fff;
+            border: 2px solid #cfd8dc;
+            border-radius: 8px;
+            padding: 14px;
+            font-size: 16px;
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.2s ease;
+        }
+
+        .option-btn:hover {
+            background-color: #f1f8e9;
+            border-color: var(--primary-light);
+        }
+
+        .option-btn.correct-answer {
+            background-color: #e8f5e9 !important;
+            border-color: var(--correct) !important;
+            color: var(--correct) !important;
+            font-weight: bold;
+        }
+
+        .option-btn.incorrect-answer {
+            background-color: #ffebee !important;
+            border-color: var(--incorrect) !important;
+            color: var(--incorrect) !important;
+            font-weight: bold;
+        }
+
+        .btn-layout {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            align-items: center;
+            margin-top: 20px;
+        }
+
+        .btn-action {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 14px 30px;
+            font-size: 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            width: 80%;
+            max-width: 300px;
+            transition: background 0.2s;
+            text-align: center;
+        }
+
+        .btn-action:hover {
+            background-color: #1b5e20;
+        }
+
+        .btn-secondary {
+            background-color: #78909c;
+        }
+
+        .btn-secondary:hover {
+            background-color: #546e7a;
+        }
+
+        .result-container {
+            text-align: center;
+        }
+
+        .score {
+            font-size: 48px;
+            font-weight: bold;
+            margin: 15px 0;
+        }
+
+        .status-win {
+            color: var(--correct);
+            font-size: 28px;
+            font-weight: bold;
+        }
+
+        .status-lose {
+            color: var(--incorrect);
+            font-size: 28px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<div class="quiz-container">
+    
+    <div id="start-screen" class="screen active">
+        <h1>¡Trivia Hidropónica!</h1>
+        <p class="intro-text">
+            Demuestra tus conocimientos sobre el cultivo sustentable sin suelo.<br>
+            Selecciona una dificultad para comenzar. ¡Necesitas 3 aciertos para ganar!
+        </p>
+        <div class="btn-layout">
+            <button class="btn-action" onclick="showDifficultyScreen()">Jugar</button>
+        </div>
+    </div>
+
+    <div id="difficulty-screen" class="screen">
+        <h1>Selecciona la Dificultad</h1>
+        <p class="intro-text">¿Qué tan preparado estás?</p>
+        <div class="btn-layout">
+            <button class="btn-action" onclick="startGame('facil')">Modo Fácil (Opciones)</button>
+            <button class="btn-action" onclick="startGame('normal')" style="background-color: #e65100;">Modo Normal (V/F + Tiempo)</button>
+            <button class="btn-action btn-secondary" onclick="showScreen('start-screen')">Volver</button>
+        </div>
+    </div>
+
+    <div id="quiz-screen" class="screen">
+        <div class="quiz-header">
+            <div class="progress" id="progress">Pregunta 1 de 5</div>
+            <div id="timer">Tiempo: 10s</div>
+        </div>
+        
+        <div class="image-container">
+            <img id="quiz-image" src="" alt="Ilustración de la pregunta">
+        </div>
+        
+        <div class="question" id="question-text">Cargando pregunta...</div>
+        
+        <div class="options-container" id="options-container">
+            </div>
+    </div>
+
+    <div id="result-screen" class="screen result-container">
+        <h2 id="result-title">Fin de la partida</h2>
+        <div id="game-status"></div>
+        <div class="score" id="final-score">0 / 5</div>
+        <p id="result-message"></p>
+        <div class="btn-layout">
+            <button class="btn-action" onclick="restartGame()">Seguir Jugando</button>
+            <button class="btn-action btn-secondary" onclick="goToMainMenu()">Salir</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Preguntas Modo Fácil (Opción Múltiple)
+    const easyQuestions = [
+        {
+            question: "¿Qué significa literalmente la palabra 'Hidroponía'?",
+            options: ["Cultivo en tierra húmeda", "Trabajo en agua", "Plantas aéreas"],
+            correct: 1,
+            image: "https://images.unsplash.com/photo-1585320806297-9794b3e4eeae?w=600&auto=format&fit=crop&q=60"
+        },
+        {
+            question: "¿Cuál de los siguientes NO es un sustrato utilizado en hidroponía?",
+            options: ["Lana de roca", "Fibra de coco", "Tierra negra fértil"],
+            correct: 2,
+            image: "https://images.unsplash.com/photo-1621460245229-215ff5dfb2b1?w=600&auto=format&fit=crop&q=60"
+        },
+        {
+            question: "¿Cómo reciben los nutrientes las plantas en un sistema hidropónico?",
+            options: ["A través de una solución nutritiva disuelta en agua", "Absorbiendo gases del aire", "Por medio de abono sólido inyectado"],
+            correct: 0,
+            image: "https://images.unsplash.com/photo-1558449028-b53a39d100fc?w=600&auto=format&fit=crop&q=60"
+        },
+        {
+            question: "¿Qué parámetro es crítico medir para asegurar que la planta pueda absorber correctamente los nutrientes?",
+            options: ["La cantidad de luz solar por minuto", "El pH del agua", "El tamaño de las hojas"],
+            correct: 1,
+            image: "https://images.unsplash.com/photo-1605000797499-95a51c5269ae?w=600&auto=format&fit=crop&q=60"
+        },
+        {
+            question: "¿Qué hortaliza de hoja verde es la más popular y fácil de cultivar en sistemas hidropónicos?",
+            options: ["Lechuga", "Zanahoria", "Papa"],
+            correct: 0,
+            image: "https://images.unsplash.com/photo-1622213187661-648d28a5094d?w=600&auto=format&fit=crop&q=60"
+        }
+    ];
+
+    // Preguntas Modo Normal (Verdadero o Falso)
+    const normalQuestions = [
+        {
+            question: "En la hidroponía, las plantas crecen completamente sin necesidad de tierra orgánica.",
+            options: ["Verdadero", "Falso"],
+            correct: 0,
+            image: "https://images.unsplash.com/photo-1585320806297-9794b3e4eeae?w=600&auto=format&fit=crop&q=60"
+        },
+        {
+            question: "El agua en un sistema hidropónico cerrado se pierde por completo tras el primer riego.",
+            options: ["Verdadero", "Falso"],
+            correct: 1,
+            image: "https://images.unsplash.com/photo-1558449028-b53a39d100fc?w=600&auto=format&fit=crop&q=60"
+        },
+        {
+            question: "Si el pH de la solución nutritiva es demasiado alto o bajo, las raíces no pueden absorber los nutrientes.",
+            options: ["Verdadero", "Falso"],
+            correct: 0,
+            image: "https://images.unsplash.com/photo-1605000797499-95a51c5269ae?w=600&auto=format&fit=crop&q=60"
+        },
+        {
+            question: "El sistema NFT mantiene las raíces flotando en una pileta profunda de agua estancada sin movimiento.",
+            options: ["Verdadero", "Falso"],
+            correct: 1,
+            image: "https://images.unsplash.com/photo-1592417817098-8f3d6eb19675?w=600&auto=format&fit=crop&q=60"
+        },
+        {
+            question: "La hidroponía permite ahorrar hasta un 90% de agua en comparación con la agricultura tradicional sobre suelo.",
+            options: ["Verdadero", "Falso"],
+            correct: 0,
+            image: "https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?w=600&auto=format&fit=crop&q=60"
+        }
+    ];
+
+    let currentQuestions = [];
+    let currentQuestionIndex = 0;
+    let score = 0;
+    let canClick = true;
+    let currentMode = 'facil';
+    
+    // Variables del Temporizador
+    let timerInterval;
+    let timeLeft = 10;
+
+    function showScreen(screenId) {
+        document.querySelectorAll('.screen').forEach(screen => screen.classList.remove('active'));
+        document.getElementById(screenId).classList.add('active');
+    }
+
+    function showDifficultyScreen() {
+        showScreen('difficulty-screen');
+    }
+
+    function startGame(mode) {
+        currentMode = mode;
+        currentQuestions = (mode === 'facil') ? easyQuestions : normalQuestions;
+        currentQuestionIndex = 0;
+        score = 0;
+        canClick = true;
+        
+        const timerElement = document.getElementById('timer');
+        if (currentMode === 'normal') {
+            timerElement.style.display = 'block';
+        } else {
+            timerElement.style.display = 'none';
+        }
+
+        showScreen('quiz-screen');
+        showQuestion();
+    }
+
+    function showQuestion() {
+        canClick = true;
+        clearInterval(timerInterval);
+        
+        const currentQuestion = currentQuestions[currentQuestionIndex];
+        
+        document.getElementById('progress').innerText = `Pregunta ${currentQuestionIndex + 1} de ${currentQuestions.length}`;
+        document.getElementById('quiz-image').src = currentQuestion.image;
+        document.getElementById('question-text').innerText = currentQuestion.question;
+        
+        const container = document.getElementById('options-container');
+        container.innerHTML = '';
+        
+        currentQuestion.options.forEach((option, index) => {
+            const button = document.createElement('button');
+            button.innerText = option;
+            button.classList.add('option-btn');
+            button.onclick = () => checkAnswer(index, button);
+            container.appendChild(button);
+        });
+
+        if (currentMode === 'normal') {
+            startTimer();
+        }
+    }
+
+    function startTimer() {
+        timeLeft = 10;
+        document.getElementById('timer').innerText = `Tiempo: ${timeLeft}s`;
+        
+        timerInterval = setInterval(() => {
+            timeLeft--;
+            document.getElementById('timer').innerText = `Tiempo: ${timeLeft}s`;
+            
+            if (timeLeft <= 0) {
+                clearInterval(timerInterval);
+                handleTimeout();
+            }
+        }, 1000);
+    }
+
+    function handleTimeout() {
+        if (!canClick) return;
+        canClick = false;
+
+        const currentQuestion = currentQuestions[currentQuestionIndex];
+        const buttons = document.getElementById('options-container').children;
+        
+        // Mostrar la respuesta correcta en verde aunque se haya acabado el tiempo
+        buttons[currentQuestion.correct].classList.add('correct-answer');
+
+        setTimeout(() => {
+            nextQuestion();
+        }, 1500);
+    }
+
+    function checkAnswer(selectedIndex, clickedButton) {
+        if (!canClick) return;
+        canClick = false;
+        clearInterval(timerInterval);
+
+        const currentQuestion = currentQuestions[currentQuestionIndex];
+        const buttons = document.getElementById('options-container').children;
+
+        if (selectedIndex === currentQuestion.correct) {
+            score++;
+            clickedButton.classList.add('correct-answer');
+        } else {
+            clickedButton.classList.add('incorrect-answer');
+            buttons[currentQuestion.correct].classList.add('correct-answer');
+        }
+
+        setTimeout(() => {
+            nextQuestion();
+        }, 1500);
+    }
+
+    function nextQuestion() {
+        currentQuestionIndex++;
+        if (currentQuestionIndex < currentQuestions.length) {
+            showQuestion();
+        } else {
+            showResults();
+        }
+    }
+
+    function showResults() {
+        clearInterval(timerInterval);
+        showScreen('result-screen');
+        
+        const statusDiv = document.getElementById('game-status');
+        const scoreDiv = document.getElementById('final-score');
+        const messageP = document.getElementById('result-message');
+        
+        scoreDiv.innerText = `${score} / ${currentQuestions.length}`;
+        
+        if (score >= 3) {
+            statusDiv.innerText = "¡GANASTE!";
+            statusDiv.className = "status-win";
+            messageP.innerText = `¡Excelente trabajo! Superaste el modo ${currentMode === 'facil' ? 'Fácil' : 'Normal'} de forma óptima. 🌱`;
+        } else {
+            statusDiv.innerText = "PERDISTE";
+            statusDiv.className = "status-lose";
+            messageP.innerText = `No alcanzaste las 3 respuestas requeridas en el modo ${currentMode === 'facil' ? 'Fácil' : 'Normal'}. ¡Sigue intentando! 💧`;
+        }
+    }
+
+    function restartGame() {
+        startGame(currentMode);
+    }
+
+    function goToMainMenu() {
+        showScreen('start-screen');
+    }
+</script>
+
+</body>
+</html>
